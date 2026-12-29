@@ -187,7 +187,7 @@ export class Inspector {
       return lines;
     }
     const wide = w >= 78;
-    const left = wide ? Math.min(42, Math.floor(w * 0.41)) : 0;
+    const left = wide ? Math.max(34, Math.min(42, Math.floor(w * 0.41))) : 0;
     const width = wide ? w - left - 3 : w;
     const height = rows - lines.length - (this.demo ? 4 : 3);
     const listHeight = wide

@@ -111,6 +111,7 @@ test("signed terminal demo reveals only selected fields, restores edits and swit
   const original = structuredClone(sessions);
   const ui = new Inspector(terminalDemo(sessions));
   assert.match(screen(ui), /Certified +Anchored/);
+  assert.match(screen(ui, 80, 24), /› 01 stock +ok/);
   assert.doesNotMatch(screen(ui), /"tea"/);
   ui.key("d");
   assert.match(screen(ui), /item = "tea"/);
