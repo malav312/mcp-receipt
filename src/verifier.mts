@@ -269,7 +269,7 @@ export function publicKey(path?: string) {
     throw Error("Expected public PEM");
   return createPublicKey(pem);
 }
-export function verifyCommand([path, ...args]: string[]) {
+export function readEvidence([path, ...args]: string[]) {
   const str = { type: "string" } as const;
   const { values: v } = parseArgs({
     args,
@@ -310,6 +310,14 @@ export function verifyCommand([path, ...args]: string[]) {
     if (!v.anchor) throw Error("Missing anchor");
     verifyAnchor(readJSON(v.anchor), r, key, publicKey(v.witness));
   }
+  return {
+    receipt: r,
+    fields: (presentation ? doc.fields : []) as Opening[],
+    anchored: !!v.anchor,
+  };
+}
+export function verifyCommand(args: string[]) {
+  const { receipt: r, fields, anchored } = readEvidence(args);
   console.log(
     "Verified " +
       r.events.length +
@@ -322,8 +330,8 @@ export function verifyCommand([path, ...args]: string[]) {
       " · " +
       JSON.stringify(r.scope) +
       (r.identity ? " · certified actor" : " · actor label") +
-      (v.anchor ? " · anchored" : "") +
-      (presentation ? " · " + doc.fields.length + " disclosures" : ""),
+      (anchored ? " · anchored" : "") +
+      (fields.length ? " · " + fields.length + " disclosures" : ""),
   );
   for (const [i, e] of r.events.entries())
     console.log(

@@ -8,7 +8,7 @@ import {
   checkFields,
   CHECKPOINT,
 } from "../dist/verifier.mjs";
-import { fixtures } from "./fixtures.mjs";
+import { fixtures } from "../demo/fixtures.mjs";
 
 const staticFiles = new Map([
   ["/", "index.html"],

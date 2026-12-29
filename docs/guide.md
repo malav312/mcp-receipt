@@ -187,7 +187,9 @@ The package exports `Recorder` and `verifyReceipt` from `src/receipt.ts`. Pass p
 
 ## Check the interactive inspector
 
-Run `npm start` and open [the inspector](http://127.0.0.1:4317). The initial page uses locally generated evidence. To test the file picker, run `npm run demo:trust` in a second terminal. In **Open receipt**, choose files from the printed offline example directory.
+![Optional browser inspector](inspector.png)
+
+For the [terminal inspector](../README.md#try-it-in-your-terminal), use `npm start`. For the optional browser interface, run `npm run viewer` and open [the inspector](http://127.0.0.1:4317). The initial page uses locally generated evidence. To test the file picker, run `npm run demo:trust` in a second terminal. In **Open receipt**, choose files from the printed offline example directory.
 
 | Form field | Demo file |
 | --- | --- |

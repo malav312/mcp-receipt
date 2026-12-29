@@ -34,6 +34,7 @@ mcp-receipt disclose RECEIPT --public PUBLIC [--authority PUBLIC] --vault FILE -
 mcp-receipt witness --key WITNESS_KEY --public SIGNER_PUBLIC --dir DIRECTORY [--port PORT]
 mcp-receipt anchor RECEIPT --key SIGNER_KEY [--authority PUBLIC] --url URL --witness WITNESS_PUBLIC --out PROOF
 mcp-receipt audit --dir RECEIPTS --public PUBLIC [--authority PUBLIC] --url URL --witness WITNESS_PUBLIC
+mcp-receipt inspect receipt.json --public public.pem [--authority PUBLIC] [--anchor PROOF --witness PUBLIC]
 mcp-receipt verify receipt.json --public public.pem [--authority PUBLIC --actor NAME] [--anchor PROOF --witness PUBLIC] [--require-field PATH] [--scope SCOPE] [--allow tool1,tool2] [--require-success]`;
 const str = { type: "string" } as const;
 function required(value: string | undefined, name: string) {
@@ -287,6 +288,10 @@ async function main([command, ...args]: string[]) {
       flag: "wx",
     });
     return;
+  }
+  if (command === "inspect") {
+    const { inspectFile } = await import("./inspect.js");
+    return inspectFile(args);
   }
   if (command === "verify" && args[0]) return verifyCommand(args);
   if (command === "certify" || command === "witness") {

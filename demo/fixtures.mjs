@@ -1,12 +1,14 @@
-// Create evidence once, before accepting any browser traffic. Discard the
+// Create evidence once, before opening either inspector. Discard the
 // signing keys and vaults, keeping only public artifacts and allowed fields.
 import { spawn, spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createPublicKey, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+
+import { checkFields, verifyAnchor, verifyReceipt } from "../dist/verifier.mjs";
 
 const cli = resolve(import.meta.dirname, "../dist/cli.js");
 const pantry = resolve(import.meta.dirname, "../demo/server.mjs");
@@ -170,4 +172,18 @@ export async function fixtures() {
     }
     rmSync(cwd, { recursive: true, force: true });
   }
+}
+
+export function terminalDemo(sessions) {
+  return (index, edit) => {
+    const { receipt, openings, publicKey, authority, witness, anchor } =
+      sessions[index];
+    const copy = structuredClone(receipt);
+    if (edit !== undefined) copy.events[edit].tool = "stock_edited";
+    const signer = createPublicKey(publicKey);
+    verifyReceipt(copy, signer, { authority: createPublicKey(authority) });
+    checkFields(copy, openings);
+    verifyAnchor(anchor, copy, signer, createPublicKey(witness));
+    return { receipt: copy, fields: openings, anchored: true };
+  };
 }

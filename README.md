@@ -6,11 +6,11 @@
 
 Imagine an agent reserves the last item in stock. The connection breaks before the reply arrives. Did the reservation go through? The wrapper saves a signed request before sending it. It can resume a response stream without repeating the tool POST. If the answer never arrives, the receipt says `incomplete`. That is a reason to check the inventory system before retrying.
 
-![The local inspector showing a signed four-call session and a selected tool call](docs/inspector.png)
+![Terminal recording showing a verified receipt, disclosed stock, an interrupted call and a rejected edit](docs/terminal.gif)
 
-## Try it in a minute
+## Try it in your terminal
 
-Use Node.js 22 or 24 and npm on macOS or Linux. The wrapper and viewer have no runtime package dependencies. The demo needs loopback access and generates disposable keys. It requires no account, model, external MCP server or container.
+Use Node.js 22 or 24 and npm on macOS or Linux. The CLI has no runtime package dependencies. Run these commands in an interactive terminal.
 
 ```sh
 git clone https://github.com/malav312/mcp-receipt.git
@@ -19,15 +19,33 @@ npm ci
 npm start
 ```
 
-Open [127.0.0.1:4317](http://127.0.0.1:4317). To use another port, run `PORT=4321 npm start`. Stop the inspector with Ctrl+C.
+1. Press **D** on call 01. The signed disclosure reveals `tea` and a stock count of `8`. The order note stays private.
+2. Press **C** to switch to a real crash checkpoint. The inspector selects call 04. Its signature verifies, but the tool's outcome is unknown. Press **D** to see the surviving argument.
+3. Press **T** to edit a copy of the selected call. Verification stops at the broken link. Press **R** to restore the original, then **Q** to exit.
 
-1. Select the first call. Reveal the item and count to verify **tea** and **8**. The order note stays private.
-2. Choose **Tamper with call**. The verifier identifies the broken link. **Reset** restores the original evidence.
-3. Choose **Simulate crash**. Inspect the fourth call. Its argument survived, but there is no recorded result to reveal.
+Use **↑/↓** to select a call, **Home/End** to jump, **J** to toggle metadata JSON and **PgUp/PgDn** to scroll details. **D** toggles fields already included in a verified disclosure. Changing calls hides them again. Set `NO_COLOR=1` for plain text. Use at least 46 columns by 14 rows, ideally 92×20.
 
-At startup the demo runs the CLI twice against [a pantry server](demo/server.mjs). It kills one wrapper during its fourth call, pins both receipts with a separate witness, then removes its temporary keys and vaults. Switching views never reissues a tool call. Edits affect an in-memory copy.
+At startup the demo records two sessions against a [local pantry server](demo/server.mjs). It kills one wrapper during its fourth call, anchors both receipts with a temporary loopback witness, then removes the keys and vaults. Switching views never reissues a tool call. **C**, **T** and **R** are demo-only.
 
-**Inspect your own evidence.** Choose **Open receipt** with a receipt or disclosure JSON and a trusted signer public key. Include the authority public key for a certified workload. A witness proof and its public key are optional. The loopback server handles files in memory with a 2 MiB request limit. Keep private keys, vaults and credentials out of the form. [Try the file picker with a generated example](docs/guide.md#check-the-interactive-inspector).
+## Inspect your own receipt offline
+
+```sh
+npm run build
+node dist/cli.js inspect receipt.json --public worker.pub
+```
+
+Use a separately trusted signer key. For a certified receipt, add `--authority authority.pub`. To check a witness proof, add both `--anchor proof.json --witness witness.pub`. For a ready-made example, run `npm run demo:trust` and use the printed directory as `DIR` below.
+
+```sh
+node dist/cli.js inspect "$DIR/show.json" --public "$DIR/worker.pub" \
+  --authority "$DIR/authority.pub" --anchor "$DIR/proof.json" --witness "$DIR/witness.pub"
+```
+
+The inspector verifies the file before opening it and focuses on unresolved calls first. It hides raw payloads, even in the JSON view. Revealed values are visible to terminal recorders. Use the [disclose command](TRUST.md) to prepare a presentation from a vault. Redirected output or a dumb terminal gets a plain verification summary. Use `verify --require-success` for automation that must reject incomplete calls.
+
+### Optional web inspector
+
+Run `npm run viewer` and open [127.0.0.1:4317](http://127.0.0.1:4317). To change the port, run `PORT=4321 npm run viewer`. Stop it with Ctrl+C. [See the browser walkthrough](docs/guide.md#check-the-interactive-inspector).
 
 ## How it works
 
@@ -59,7 +77,7 @@ flowchart LR
 
 | Command | What to look for |
 | --- | --- |
-| `npm test` | Local tests of tampering, SIGKILL recovery, replay protection, disclosure and the viewer API |
+| `npm test` | Local tests of tampering, SIGKILL recovery, replay protection, disclosure, terminal navigation and the viewer API |
 | `npm run demo` | Four verified calls followed by rejection of an edited copy at step 3 |
 | `npm run demo:trust` | A certified disclosure and witness proof, with a portable example directory |
 | `npm run bench` | Direct, signed and selectively disclosable stdio timings on your machine |
