@@ -1,0 +1,10 @@
+{
+  "name": "mcp-receipt-provider-test",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "jose": "6.3.1",
+    "oidc-provider": "9.16.2",
+    "playwright-core": "1.65.1"
+  }
+}

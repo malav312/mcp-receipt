@@ -1,0 +1,20 @@
+node_modules/
+dist/
+*.pem
+receipt*.json
+.DS_Store
+
+integration/.run-*/
+
+# Local secrets, disclosure vaults and encrypted OAuth state
+.env
+.env.*
+*.key
+*.vault
+*.bin
+*.enc*
+.mcp-receipt-*.tmp
+ledger/
+receipts/
+show.json
+proof.json

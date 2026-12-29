@@ -1,0 +1,26 @@
+{
+  "name": "mcp-receipt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "mcp-receipt": "./dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc && chmod +x dist/cli.js",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:keycloak": "npm run build && node integration/provider.mjs --keycloak",
+    "test:provider": "npm run build && node integration/provider.mjs",
+    "demo:trust": "npm run build && node demo/trust.mjs",
+    "demo": "npm run build && node demo/run.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.19",
+    "typescript": "5.9.3"
+  },
+  "exports": "./dist/receipt.js",
+  "types": "./dist/receipt.d.ts"
+}
