@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Receipt inspector · mcp-receipt</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="receipt" viewBox="0 0 24 24">
+        <path
+          d="M5 21V3l3.5 2L12 3l3.5 2L19 3v18l-3.5-2-3.5 2-3.5-2zM9 9h6m-6 4h4"
+        />
+      </symbol>
+      <symbol id="upload" viewBox="0 0 24 24">
+        <path
+          d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"
+        />
+      </symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="12" height="13" rx="2" />
+        <path d="M4 16V5a2 2 0 0 1 2-2h9" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24">
+        <path d="m5 12 4 4 10-10" />
+      </symbol>
+      <symbol id="alert" viewBox="0 0 24 24">
+        <path d="M12 6v7m0 4v.5" />
+      </symbol>
+      <symbol id="x" viewBox="0 0 24 24">
+        <path d="M6 6l12 12m0-12L6 18" />
+      </symbol>
+      <symbol id="edit" viewBox="0 0 24 24">
+        <path
+          d="m4 15 12-12q1.5-1.5 3 0l2 2q1 1 0 2L9 19l-6 1zm10-10 5 5M14 20h7"
+        />
+      </symbol>
+      <symbol id="crash" viewBox="0 0 24 24">
+        <path d="M13 2 4 14h7l-1 8 10-13h-8z" />
+      </symbol>
+      <symbol id="reset-icon" viewBox="0 0 24 24">
+        <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+      </symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <rect x="5" y="10" width="14" height="11" rx="2" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+      </symbol>
+      <symbol id="eye" viewBox="0 0 24 24">
+        <path d="M2 12q10-15 20 0-10 15-20 0Z" />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="hide" viewBox="0 0 24 24">
+        <path d="M9 5q7-2 13 7l-3 4m-4 2Q8 21 2 12l3-4M3 3l18 18" />
+      </symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M3 12h18m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="link" viewBox="0 0 24 24">
+        <path
+          d="m10 13 4-4m-6 2-2 2a5 5 0 0 0 7 7l3-3a5 5 0 0 0 0-7m0 3 2-2a5 5 0 0 0-7-7L8 7a5 5 0 0 0 0 7"
+        />
+      </symbol>
+      <symbol id="info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5m0-9v.5" />
+      </symbol>
+      <symbol id="clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 6v6l4 2" />
+      </symbol>
+      <symbol id="user" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 7 0 0 1 16 0" />
+      </symbol>
+      <symbol id="scope" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7" />
+        <path d="M12 2v5m0 10v5M2 12h5m10 0h5" />
+      </symbol>
+    </svg>
+    <header class="top">
+      <div class="frame bar">
+        <div class="brand">
+          <span class="mark"
+            ><svg><use href="#receipt" /></svg></span
+          >mcp-receipt
+        </div>
+        <span class="divider"></span
+        ><span class="subtitle">Receipt inspector</span>
+        <span class="local"><i></i>Local only</span>
+        <button id="open">
+          <svg><use href="#upload" /></svg>Open receipt
+        </button>
+      </div>
+    </header>
+
+    <main class="frame">
+      <div id="problem" class="notice" role="alert" hidden></div>
+      <p id="loading" role="status">Verifying the demo receipt…</p>
+      <div id="inspector" hidden>
+        <section class="summary" id="summary" aria-label="Session verification">
+          <div class="verification">
+            <div class="seal" aria-hidden="true">
+              <svg viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="37" stroke-dasharray="1 6.75" />
+                <circle cx="40" cy="40" r="30" />
+                <path
+                  d="M40 14 61 22V39Q61 55 40 66 19 55 19 39V22Z"
+                  fill="currentColor"
+                  stroke-width="3"
+                />
+                <use
+                  id="seal-icon"
+                  href="#check"
+                  x="24"
+                  y="23"
+                  width="32"
+                  height="32"
+                  stroke="white"
+                  stroke-width="2.5"
+                />
+              </svg>
+            </div>
+            <div class="headline" aria-live="polite">
+              <h1 id="heading"></h1>
+              <p id="summary-text"></p>
+            </div>
+            <button
+              class="checks"
+              id="checks"
+              aria-label="View verification details"
+            ></button>
+          </div>
+          <div class="metadata" id="metadata"></div>
+        </section>
+        <section class="actions" aria-label="Demo controls">
+          <h2>Call timeline <span id="count"></span></h2>
+          <span id="mode">Live demo</span>
+          <div class="controls">
+            <button id="tamper">
+              <svg><use href="#edit" /></svg><span>Tamper with call</span>
+            </button>
+            <button id="interrupt">
+              <svg><use href="#crash" /></svg><span>Simulate crash</span>
+            </button>
+            <button id="reset">
+              <svg><use href="#reset-icon" /></svg><span>Reset</span>
+            </button>
+          </div>
+        </section>
+        <div class="workspace">
+          <nav aria-label="Tool calls" id="timeline"></nav>
+          <section class="detail" aria-label="Selected call" id="detail">
+            <div class="detail-head">
+              <div class="selected">
+                <span id="call-index"></span>
+                <h3 id="tool"></h3>
+                <span id="result"></span>
+              </div>
+              <div class="tabs">
+                <button id="show-detail" aria-pressed="true">Details</button
+                ><button id="show-json" aria-pressed="false">JSON</button>
+              </div>
+            </div>
+            <div id="details"></div>
+            <pre id="json" hidden tabindex="0"></pre>
+          </section>
+        </div>
+        <footer>
+          <svg><use href="#info" /></svg>
+          <p id="context"></p>
+          <button id="about" class="plain">
+            How verification works <svg><use href="#next" /></svg>
+          </button>
+        </footer>
+      </div>
+    </main>
+    <dialog id="explanation" aria-labelledby="about-title">
+      <div class="modal-head">
+        <h2 id="about-title">Verification details</h2>
+        <button aria-label="Close" class="icon-btn close">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <div id="verification-details"></div>
+    </dialog>
+    <dialog id="importer" aria-labelledby="import-title">
+      <div class="modal-head">
+        <h2 id="import-title">Open receipt</h2>
+        <button aria-label="Close" class="icon-btn close">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <p>
+        Choose a receipt or disclosure and a trusted public key. The local
+        verifier checks these files on this computer. Keep private keys and
+        vaults out of this form.
+      </p>
+      <form id="import-form">
+        <label
+          >Receipt or disclosure · JSON<input
+            type="file"
+            name="receipt"
+            required
+            accept=".json"
+        /></label>
+        <label
+          >Signer public key · PEM<input
+            type="file"
+            name="publicKey"
+            required
+            accept=".pem,.pub"
+        /></label>
+        <label
+          >Authority public key · for certified actors<input
+            type="file"
+            name="authority"
+            accept=".pem,.pub"
+        /></label>
+        <details>
+          <summary>Check a witness proof</summary>
+          <label
+            >Anchor proof · JSON<input type="file" name="anchor" accept=".json"
+          /></label>
+          <label
+            >Witness public key · PEM<input
+              type="file"
+              name="witness"
+              accept=".pem,.pub"
+          /></label>
+        </details>
+        <p class="notice" id="file-error" role="alert" hidden></p>
+        <button class="primary" type="submit">
+          Verify receipt <svg><use href="#arrow" /></svg>
+        </button>
+      </form>
+    </dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

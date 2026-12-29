@@ -70,7 +70,7 @@ The diagram shows logical roles. The demo runs them locally. A process sharing t
 
 ## Evidence from tests
 
-Run `npm test` with loopback access. The optional provider suites and their prerequisites are in the [project guide](../README.md). These tests exercise specific failure paths, including process termination. They cannot simulate every filesystem, physical disk failure or compromised host.
+Run `npm test` with loopback access. The optional provider suites and their prerequisites are in the [project guide](guide.md#test-oauth-with-a-local-provider). These tests exercise specific failure paths, including process termination. They cannot simulate every filesystem, physical disk failure or compromised host.
 
 | Test surface | Cases exercised |
 | --- | --- |

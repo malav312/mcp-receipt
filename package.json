@@ -15,7 +15,11 @@
     "test:keycloak": "npm run build && node integration/provider.mjs --keycloak",
     "test:provider": "npm run build && node integration/provider.mjs",
     "demo:trust": "npm run build && node demo/trust.mjs",
-    "demo": "npm run build && node demo/run.mjs"
+    "demo": "npm run build && node demo/run.mjs",
+    "viewer": "npm run build && node viewer/server.mjs",
+    "start": "npm run viewer",
+    "bench": "npm run build && node bench/run.mjs",
+    "test:viewer": "npm run build && node integration/viewer.mjs"
   },
   "devDependencies": {
     "@types/node": "22.19.19",

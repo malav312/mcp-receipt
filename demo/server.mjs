@@ -25,6 +25,18 @@ for await (const line of createInterface({ input: process.stdin })) {
     });
   else if (method === "tools/list") send({ result: { tools: [tool] } });
   else if (method === "tools/call" && params.name === "stock") {
+    // A deterministic interruption point for the local inspector. The wrapper
+    // has persisted the fourth request but has not received a result.
+    if (process.argv.includes("--hold-fourth") && id === 4) {
+      console.log(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          method: "notifications/progress",
+          params: { progressToken: id, progress: 1 },
+        }),
+      );
+      continue;
+    }
     const item = params.arguments.item;
     send({
       result: {
