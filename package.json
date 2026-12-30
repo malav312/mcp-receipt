@@ -22,7 +22,8 @@
     "test:viewer": "npm run build && node integration/viewer.mjs",
     "demo:claude": "npm run build && node demo/filesystem.mjs --claude",
     "demo:crash": "npm run build && node demo/terminal.mjs",
-    "demo:pantry": "npm run build && node demo/run.mjs"
+    "demo:pantry": "npm run build && node demo/run.mjs",
+    "demo:github": "npm run build && node demo/github/run.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/server-filesystem": "2.6.0",

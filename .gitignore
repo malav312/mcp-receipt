@@ -18,3 +18,10 @@ ledger/
 receipts/
 show.json
 proof.json
+
+# Local disclosure bundles and demo signers
+queries.json
+results.json
+signer.pub
+mcp-private-*/
+mcp-evidence-*/
