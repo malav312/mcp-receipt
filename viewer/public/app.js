@@ -6,22 +6,12 @@ const el = (tag, css = "", text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-function icon(name) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  const use = document.createElementNS(ns, "use");
-  svg.setAttribute("aria-hidden", "true");
-  use.setAttribute("href", "#" + name);
-  svg.append(use);
-  return svg;
-}
 function button(css, label, click) {
   const b = el("button", css);
   b.setAttribute("aria-label", label);
   b.addEventListener("click", click);
   return b;
 }
-const short = (value, n = 8) => value.slice(0, n) + "…" + value.slice(-5);
 const number = (i) => String(i + 1).padStart(2, "0");
 const emptyDemo = () => ({ crashed: false, tampered: null, paths: [] });
 let state,
@@ -45,7 +35,7 @@ function copy(value, label) {
     }
   });
   b.title = "Copy " + label;
-  b.append(icon("copy"));
+  b.textContent = "Copy";
   return b;
 }
 async function request(url, body) {
@@ -69,7 +59,9 @@ async function runDemo(next, index = selected, focusPath = null) {
     const data = await request("/api/demo", initial ? undefined : next);
     state = data;
     demo = next;
-    selected = index < 0 ? state.receipt.events.length - 1 : index;
+    if (index < 0 || state.receipt.events.length <= index)
+      index = state.receipt.events.length - 1;
+    selected = index;
     jsonView = false;
     render();
     if (focusPath) {
@@ -87,169 +79,66 @@ async function runDemo(next, index = selected, focusPath = null) {
     pending = false;
   }
 }
-function meta(name, symbol, value, full) {
-  const m = el("div", "meta");
-  const label = el("div", "label");
-  label.append(icon(symbol), name);
-  const row = el("div", "meta-value");
-  row.append(el("span", "", value));
-  row.title = full || value;
-  if (full) row.append(copy(full, name.toLowerCase()));
-  m.append(label, row);
-  return m;
-}
-function check(label, yes, value, off) {
-  const item = el("span", yes ? "check-item" : "check-item off");
-  const verdict = el("span");
-  verdict.append(
-    icon(yes ? "check" : state.verified ? "info" : "x"),
-    yes ? value : off,
+
+function status(e, i) {
+  if (demo?.tampered === i) return "Edited";
+  return (
+    {
+      ok: "Success",
+      incomplete: "Incomplete",
+      "cancel-requested": "Cancel requested",
+      "tool-error": "Tool error",
+      "rpc-error": "RPC error",
+    }[e.status] ?? "Unknown"
   );
-  item.append(el("b", "", label), verdict);
-  return item;
 }
-function renderSummary() {
-  const { receipt: r, verified, crashed, anchored, certified } = state;
-  const n = r.events.length;
-  const successes = r.events.filter((e) => e.status === "ok").length;
-  const tampered = !verified;
-  byId("summary").className =
-    "summary" + (tampered ? " invalid" : crashed ? " checkpoint" : "");
-  byId("seal-icon").setAttribute(
-    "href",
-    tampered ? "#x" : crashed ? "#alert" : "#check",
-  );
-  byId("heading").textContent = tampered
-    ? "Tampering detected"
-    : crashed
-      ? "Checkpoint verified"
-      : "Receipt verified";
-  byId("summary-text").textContent = tampered
-    ? "Chain mismatch at call " +
-      number(demo.tampered) +
-      ". The edited tool name invalidates this receipt."
-    : crashed
-      ? successes +
-        " of " +
-        n +
-        " calls succeeded. The session was never finalized."
-      : (n === 0
-          ? "No tool calls recorded."
-          : n === successes
-            ? (n === 1
-                ? "One tool call matches"
-                : "All " + n + " tool calls match") + " the signed hash chain."
-            : successes +
-              " of " +
-              n +
-              " calls succeeded. The signed record is intact.") +
-        (r.exitCode !== 0 ? " Exit code " + r.exitCode + "." : "");
-  byId("checks").replaceChildren(
-    check("Signature", verified, "Ed25519", "Invalid"),
-    check(
-      "Identity",
-      certified,
-      "Certified",
-      verified ? "Label only" : "Unverified",
+function choose(i) {
+  if (pending || !state.receipt.events[i]) return;
+  selected = i;
+  renderDetail();
+}
+byId("calls").onchange = (e) => choose(e.target.selectedIndex);
+byId("prev").onclick = () => choose(selected - 1);
+byId("next").onclick = () => choose(selected + 1);
+function jsonTree(value, key = "", depth = 0) {
+  const prefix = key ? JSON.stringify(key) + ": " : "";
+  if (value === null || typeof value !== "object")
+    return el("div", "leaf", prefix + JSON.stringify(value));
+  const node = el("details");
+  const entries = Object.entries(value);
+  node.append(
+    el(
+      "summary",
+      "",
+      prefix +
+        (Array.isArray(value) ? "Array" : "Object") +
+        " (" +
+        entries.length +
+        ")",
     ),
-    check(
-      "Witness",
-      anchored,
-      "Anchored",
-      verified ? "Unchecked" : "Unverified",
-    ),
-    icon("next"),
   );
-  byId("metadata").replaceChildren(
-    meta("Actor", "user", r.actor),
-    meta("Scope", "scope", r.scope),
-    meta("Session ID", "receipt", short(r.session), r.session),
-    meta("Root hash", "link", short(r.root), r.root),
-  );
-}
-function status(event, i) {
-  const broken = demo?.tampered === i;
-  const ok = event.status === "ok" && !broken;
-  const warn =
-    !broken && ["incomplete", "cancel-requested"].includes(event.status);
-  const s = el("span", "status" + (ok ? "" : warn ? " warn" : " bad"));
-  s.append(
-    icon(ok ? "check" : warn ? "clock" : "x"),
-    broken
-      ? "Edited"
-      : ok
-        ? "Success"
-        : warn
-          ? event.cancelRequested
-            ? "Cancel requested"
-            : "Incomplete"
-          : event.status === "rpc-error"
-            ? "RPC error"
-            : "Tool error",
-  );
-  return s;
-}
-function renderTimeline() {
-  const events = state.receipt.events;
-  byId("count").textContent = events.length;
-  const nav = byId("timeline");
-  nav.replaceChildren();
-  if (!events.length) nav.append(el("p", "empty", "No tool calls to inspect."));
-  events.forEach((e, i) => {
-    const row = button(
-      "call" + (demo?.tampered === i ? " damaged" : ""),
-      "Call " + number(i) + " · " + e.tool + " · " + e.status,
-      () => {
-        selected = i;
-        for (const [j, each] of [...nav.children].entries())
-          each.setAttribute("aria-pressed", j === selected);
-        renderDetail();
-      },
-    );
-    row.setAttribute("aria-pressed", i === selected);
-    const body = el("div", "call-text");
-    const head = el("div", "timeline-head");
-    head.append(el("b", "", e.tool), status(e, i));
-    const sub = el("div", "call-sub");
-    sub.append(
-      el("span", "", e.startedAt.slice(11, 23)),
-      el("span", "", short(e.hash, 6)),
-    );
-    sub.title = e.startedAt + " UTC";
-    body.append(head, sub);
-    row.append(el("span", "node", number(i)), body, icon("next"));
-    nav.append(row);
+  node.addEventListener("toggle", () => {
+    if (node.open && node.childElementCount === 1)
+      for (const [name, item] of entries)
+        node.append(jsonTree(item, name, depth + 1));
   });
+  node.open = depth === 0;
+  return node;
 }
 function hash(label, value) {
   const node = el("div", "hash");
   const text = el("div", "hash-value");
   text.title = value;
-  text.append(el("code", "", short(value)), copy(value, label.toLowerCase()));
+  text.append(el("code", "", value), copy(value, label.toLowerCase()));
   node.append(el("div", "label", label), text);
   return node;
-}
-function sectionTitle(label, symbol, caption) {
-  const row = el("div", "heading-line");
-  const name = el("div", "title");
-  name.append(icon(symbol), label);
-  row.append(name, el("div", "eyebrow", caption));
-  return row;
 }
 function field(path, label, side) {
   const row = el("div", "field");
   const opening = state.disclosed.find((item) => item.path === path);
-  const name = el("div", "field-name");
-  const titles = el("div");
-  titles.append(el("strong", "", label), el("small", "", side));
-  name.append(titles);
-  row.append(name);
+  row.append(el("span", "field-name", side + " / " + label));
   if (opening) row.append(el("code", "", JSON.stringify(opening.value)));
-  else {
-    const dots = el("span", "mask", "••••••••");
-    dots.setAttribute("aria-label", "Hidden");
-    row.append(dots);
-  }
+  else row.append(el("span", "missing", "Hidden"));
   row.title = path;
   if (demo) {
     const action = opening ? "Hide" : "Reveal";
@@ -261,7 +150,7 @@ function field(path, label, side) {
     });
     control.dataset.path = path;
     control.disabled = !state.verified;
-    control.append(icon(opening ? "hide" : "eye"), action);
+    control.textContent = action;
     row.append(control);
   }
   return row;
@@ -270,39 +159,44 @@ function renderDetail() {
   const r = state.receipt;
   const e = r.events[selected];
   byId("detail").hidden = !e;
-  if (!e) return;
-  byId("call-index").textContent = "Call " + number(selected);
+
+  if (!e) {
+    for (const id of ["details", "json", "tool", "result"])
+      byId(id).replaceChildren();
+    return;
+  }
+  byId("calls").selectedIndex = selected;
+  byId("prev").disabled = selected === 0;
+  byId("next").disabled = selected === r.events.length - 1;
   byId("tool").textContent = e.tool;
-  byId("result").replaceChildren(status(e, selected));
+  byId("result").textContent = status(e, selected);
   const details = byId("details");
   details.hidden = jsonView;
   byId("json").hidden = !jsonView;
-  byId("show-json").setAttribute("aria-pressed", jsonView);
-  byId("show-detail").setAttribute("aria-pressed", !jsonView);
-  byId("json").textContent = JSON.stringify(e, null, 2);
-  const chain = el("div", "path");
+  byId("show-json").textContent = jsonView ? "Show details" : "Show JSON";
+  byId("json").replaceChildren();
+  if (jsonView) byId("json").append(jsonTree(e));
+  const chain = el("details");
   chain.append(
+    el("summary", "", "SHA-256 hashes"),
     hash(selected ? "Previous hash" : "Session seed", e.previous),
-    icon("arrow"),
     hash("Event hash", e.hash),
   );
-  details.replaceChildren(sectionTitle("Hash chain", "link", "SHA-256"), chain);
+  const timing = el("dl", "timing");
+  for (const [name, value] of [
+    ["Started", e.startedAt],
+    ["Finished", e.finishedAt ?? "No final reply"],
+    [
+      "Duration",
+      e.finishedAt
+        ? Date.parse(e.finishedAt) - Date.parse(e.startedAt) + " ms"
+        : "Unknown",
+    ],
+  ])
+    timing.append(el("dt", "", name), el("dd", "", value));
+  details.replaceChildren(timing);
   const available = state.fields.filter((f) =>
     f.path.startsWith("/" + selected + "/"),
-  );
-  const opened = state.disclosed.filter((f) =>
-    f.path.startsWith("/" + selected + "/"),
-  );
-  details.append(
-    sectionTitle(
-      r.selective ? "Selective disclosure" : "Call payload",
-      "lock",
-      r.selective
-        ? opened.length + " of " + available.length + " revealed"
-        : r.raw
-          ? "Raw data"
-          : "Hashed",
-    ),
   );
   const list = el("div", "fields");
   for (const [side, name] of [
@@ -337,32 +231,57 @@ function renderDetail() {
       list.append(line);
     }
   }
-  details.append(list);
+  details.append(list, chain);
 }
 function render() {
+  const { receipt: r, verified, crashed } = state;
+  const events = r.events;
   byId("inspector").hidden = false;
   byId("loading").hidden = true;
-  renderSummary();
-  byId("mode").textContent = demo ? "Interactive demo" : "Local file";
+  byId("heading").textContent = !verified
+    ? "Tampering detected"
+    : crashed
+      ? "Checkpoint verified"
+      : "Receipt verified";
+  byId("metadata").textContent = r.actor + " / " + r.scope;
+  const note = byId("summary-text");
+  note.textContent = !verified
+    ? "Chain mismatch at call " +
+      number(demo.tampered) +
+      ". Restore the call before trusting this receipt."
+    : !events.length
+      ? "No tool calls recorded."
+      : crashed
+        ? "Session unfinished. Check the server before retrying an incomplete call."
+        : r.exitCode !== 0
+          ? "Server exit " + r.exitCode + "."
+          : "";
+  note.hidden = !note.textContent;
+  byId("calls").replaceChildren(
+    ...events.map((e, i) =>
+      el(
+        "option",
+        "",
+        "Call " +
+          number(i) +
+          " of " +
+          events.length +
+          " — " +
+          e.tool +
+          " (" +
+          status(e, i) +
+          ")",
+      ),
+    ),
+  );
+  byId("mode").textContent = demo ? "Demo" : "Local file";
   byId("tamper").hidden = byId("interrupt").hidden = !demo;
-  byId("tamper").setAttribute("aria-pressed", demo?.tampered != null);
-  byId("tamper").querySelector("span").textContent =
+  byId("tamper").textContent =
     demo?.tampered != null ? "Restore call" : "Tamper with call";
-  byId("interrupt").setAttribute("aria-pressed", !!demo?.crashed);
-  byId("interrupt").querySelector("span").textContent = demo?.crashed
+  byId("interrupt").textContent = demo?.crashed
     ? "Full session"
     : "Simulate crash";
-  byId("reset").querySelector("span").textContent = demo
-    ? "Reset"
-    : "Back to demo";
-  byId("context").textContent = !state.verified
-    ? "Disclosure is disabled until you restore the original call."
-    : state.crashed
-      ? "An incomplete call may have executed. Check its effects before retrying."
-      : demo
-        ? "Select a call to reveal individual fields or test a change to the signed data."
-        : "Only fields already present in the imported file are available.";
-  renderTimeline();
+  byId("reset").textContent = demo ? "Reset" : "Back to demo";
   renderDetail();
 }
 function about() {
@@ -380,6 +299,7 @@ function about() {
       : "The recomputed event hash differs from the signed record. Restore the call before trusting this session.",
     r.root,
   );
+  d.append(hash("Session ID", r.session));
   block(
     "Workload identity",
     certified
@@ -405,13 +325,9 @@ function about() {
   else block("Session", r.format, r.session);
   byId("explanation").showModal();
 }
-byId("about").onclick = byId("checks").onclick = about;
-byId("show-detail").onclick = () => {
-  jsonView = false;
-  renderDetail();
-};
+byId("checks").onclick = about;
 byId("show-json").onclick = () => {
-  jsonView = true;
+  jsonView = !jsonView;
   renderDetail();
 };
 byId("tamper").onclick = () => {
@@ -423,7 +339,11 @@ byId("tamper").onclick = () => {
 };
 byId("interrupt").onclick = () =>
   runDemo({ ...emptyDemo(), crashed: !demo.crashed }, demo.crashed ? 0 : -1);
-byId("reset").onclick = () => runDemo(emptyDemo(), 0);
+byId("reset").onclick = () => {
+  if (pending) return;
+
+  runDemo(emptyDemo(), 0);
+};
 const importer = byId("importer");
 byId("open").onclick = () => {
   if (pending) return;
@@ -460,7 +380,9 @@ byId("import-form").onsubmit = async (event) => {
     const verified = await request("/api/verify", data);
     if (!importer.open) return;
     state = verified;
-    selected = 0;
+
+    const open = verified.receipt.events.findIndex((e) => !e.finishedAt);
+    selected = Math.max(0, open);
     demo = null;
     jsonView = false;
     render();
@@ -474,4 +396,30 @@ byId("import-form").onsubmit = async (event) => {
     pending = false;
   }
 };
+document.addEventListener("keydown", (e) => {
+  if (
+    pending ||
+    !state ||
+    e.ctrlKey ||
+    e.altKey ||
+    e.metaKey ||
+    document.querySelector("dialog[open]")
+  )
+    return;
+  if (e.target.tagName === "SELECT") return;
+  const key = e.key.toLowerCase();
+  if (key === "arrowup" || key === "arrowdown") {
+    e.preventDefault();
+    choose(selected + (key === "arrowup" ? -1 : 1));
+    return;
+  }
+  const id = {
+    o: "open",
+    j: "show-json",
+    r: "reset",
+    t: "tamper",
+    c: "interrupt",
+  }[key];
+  if (id && !byId(id).hidden && !e.repeat) byId(id).click();
+});
 runDemo(emptyDemo());

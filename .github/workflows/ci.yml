@@ -40,8 +40,12 @@ jobs:
       - name: Run regression tests
         run: npm test
 
-      - name: Verify receipts and reject tampering
+      - name: Verify the read-only filesystem demo
+        if: matrix.node == 24
         run: npm run demo
+
+      - name: Verify pantry receipts and reject tampering
+        run: npm run demo:pantry
 
       - name: Verify certified disclosures and witness proofs
         run: npm run demo:trust

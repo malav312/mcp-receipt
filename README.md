@@ -2,30 +2,64 @@
 
 [![CI](https://github.com/malav312/mcp-receipt/actions/workflows/ci.yml/badge.svg)](https://github.com/malav312/mcp-receipt/actions/workflows/ci.yml)
 
-**Signed receipts for AI tool calls.** Put this TypeScript wrapper between an MCP client and a tool server. A reviewer can verify the recorded requests and replies offline, even if the wrapper crashed.
-
-Imagine an agent reserves the last item in stock. The connection breaks before the reply arrives. Did the reservation go through? The wrapper saves a signed request before sending it. It can resume a response stream without repeating the tool POST. If the answer never arrives, the receipt says `incomplete`. That is a reason to check the inventory system before retrying.
-
-![Terminal recording showing a verified receipt, disclosed stock, an interrupted call and a rejected edit](docs/terminal.gif)
+**Signed receipts for AI tool calls.** Put this TypeScript wrapper between an MCP client and its tool server. A reviewer can check the recorded calls and selectively disclosed results offline, including after a crash.
 
 ## Try it in your terminal
 
-Use Node.js 22 or 24 and npm on macOS or Linux. The CLI has no runtime package dependencies. Run these commands in an interactive terminal.
+Which files did the agent read before reporting a failed build check? Run the [official MCP filesystem server](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) on two synthetic files and inspect the evidence. The default run uses a local client. No model account, container or API key is needed.
+
+Use **Node.js 24** and npm on macOS or Linux. The CLI supports Node 22 too, but the pinned filesystem server requires 24. Clone with an account that has access to the private repository.
 
 ```sh
 git clone https://github.com/malav312/mcp-receipt.git
 cd mcp-receipt
-npm ci
+npm ci --ignore-scripts
 npm start
 ```
 
-1. Press **D** on call 01. The signed disclosure reveals `tea` and a stock count of `8`. The order note stays private.
-2. Press **C** to switch to a real crash checkpoint. The inspector selects call 04. Its signature verifies, but the tool's outcome is unknown. Press **D** to see the surviving argument.
-3. Press **T** to edit a copy of the selected call. Verification stops at the broken link. Press **R** to restore the original, then **Q** to exit.
+![Terminal inspector showing the actual directory listing and both disclosed file reads](docs/terminal.gif)
 
-Use **↑/↓** to select a call, **Home/End** to jump, **J** to toggle metadata JSON and **PgUp/PgDn** to scroll details. **D** toggles fields already included in a verified disclosure. Changing calls hides them again. Set `NO_COLOR=1` for plain text. Use at least 46 columns by 14 rows, ideally 92×20.
+1. Press **D** on call 01 to see the directory listing.
+2. Press **↓**, then **D** to read [checks.csv](demo/files/checks.csv). The parser failed one check. The exporter passed all 15.
+3. Press **↓**, then **D** again to read [release.txt](demo/files/release.txt). This was Juniper build 418 in staging.
+4. Press **J** for event metadata or **Q** to quit. The terminal prints the evidence directory before opening the inspector. Use `npm run demo` for plain output.
 
-At startup the demo records two sessions against a [local pantry server](demo/server.mjs). It kills one wrapper during its fourth call, anchors both receipts with a temporary loopback witness, then removes the keys and vaults. Switching views never reissues a tool call. **C**, **T** and **R** are demo-only.
+Expect three successful MCP calls, **42 checks passed and 1 failed** in the sample data, and rejection of an edited disclosure. The failed check belongs to the CSV. Both reads succeeded.
+
+## Run the same task through Claude Code
+
+With Claude Code installed, authenticated and available as `claude`, run this from the same checkout. This optional command uses your Claude account and sends the synthetic file contents and temporary paths to the model. The default demo stays local.
+
+```sh
+npm run demo:claude
+```
+
+The [demo script](demo/filesystem.mjs) creates a fresh, temporary MCP configuration for this invocation. It disables built-in tools and preapproves only `list_directory` and `read_text_file` on the demo server. It asks Claude to list the directory once, read each file once and identify the failing service. Both clients use the same server with `--read-only --confine-roots` and read-only copies of the two files. No changes to your regular Claude configuration are needed.
+
+The script checks the signed calls, paths and returned contents against the fixtures and prints a summary computed from the checked data. It verifies the tool evidence, not the model's prose. Claude may read the files in either order. Missing, extra or repeated calls fail the demo. If the run fails, check `claude auth status`, MCP permissions and Node 24. A fresh run always creates new keys and files.
+
+## Verify the demo offline
+
+Copy the path printed after **Evidence** into `DIR`. The directory contains only the signed receipt, a presentation that discloses the three text outputs, a public key and a standalone verifier. The demo removes its private working directory, signing key and encrypted vault during normal cleanup.
+
+```sh
+DIR="/replace/with/the/printed/mcp-evidence-directory"
+
+node "$DIR/verifier.mjs" "$DIR/receipt.json" --public "$DIR/signer.pub" \\
+  --scope filesystem:read --allow list_directory,read_text_file --require-success
+
+node "$DIR/verifier.mjs" "$DIR/results.json" --public "$DIR/signer.pub" \\
+  --scope filesystem:read --allow list_directory,read_text_file --require-success \\
+  --require-field /0/output/content/0/text \\
+  --require-field /1/output/content/0/text \\
+  --require-field /2/output/content/0/text
+
+node dist/cli.js inspect "$DIR/results.json" --public "$DIR/signer.pub"
+```
+
+Look for `Verified 3 calls`, `server exit 0` and three `ok` rows. The second verification also checks the disclosed values against their signed commitments. The paths stay private. The demo checks the exact call count and paths before discarding the vault. The verifier's allowlist alone does not enforce either.
+
+**Label only** means the actor is self-reported. **No proof** means no external witness was used. A demo key bundled with its receipt is convenient for testing. For real evidence, obtain the trusted public key independently.
 
 ## Inspect your own receipt offline
 
@@ -45,7 +79,7 @@ The inspector verifies the file before opening it and focuses on unresolved call
 
 ### Optional web inspector
 
-Run `npm run viewer` and open [127.0.0.1:4317](http://127.0.0.1:4317). To change the port, run `PORT=4321 npm run viewer`. Stop it with Ctrl+C. [See the browser walkthrough](docs/guide.md#check-the-interactive-inspector).
+Run `npm run viewer` and open [127.0.0.1:4317](http://127.0.0.1:4317). To change the port, run `PORT=4321 npm run viewer`. Stop it with Ctrl+C. The browser opens a separate pantry sample. To inspect the filesystem run, choose **Open receipt** and select `results.json` and `signer.pub` from the evidence directory. [See the browser walkthrough](docs/guide.md#check-the-interactive-inspector).
 
 ## How it works
 
@@ -78,7 +112,10 @@ flowchart LR
 | Command | What to look for |
 | --- | --- |
 | `npm test` | Local tests of tampering, SIGKILL recovery, replay protection, disclosure, terminal navigation and the viewer API |
-| `npm run demo` | Four verified calls followed by rejection of an edited copy at step 3 |
+| `npm run demo` | Local filesystem demo with strict verification and an edited disclosure |
+| `npm run demo:claude` | The same filesystem task using your Claude Code login |
+| `npm run demo:crash` | Pantry inspector with a real interrupted call. Press **C** for the checkpoint, **T** to tamper, **R** to restore |
+| `npm run demo:pantry` | Four pantry calls followed by rejection of an edited copy at step 3 |
 | `npm run demo:trust` | A certified disclosure and witness proof, with a portable example directory |
 | `npm run bench` | Direct, signed and selectively disclosable stdio timings on your machine |
 

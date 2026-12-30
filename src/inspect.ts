@@ -201,7 +201,12 @@ export class Inspector {
         events.length - listHeight,
       ),
     );
-    const calls = events.slice(start, start + listHeight).map((call, j) => {
+    const visible = events.slice(start, start + listHeight);
+    const statusWidth = Math.min(
+      16,
+      Math.max(8, ...visible.map((e) => safe(e.status).length)),
+    );
+    const calls = visible.map((call, j) => {
       const i = start + j;
       const ms = call.finishedAt
         ? Date.parse(call.finishedAt) - Date.parse(call.startedAt)
@@ -212,9 +217,12 @@ export class Inspector {
       return paint(
         fit(
           prefix +
-            fit(safe(call.tool), Math.max(3, size - prefix.length - 22)) +
+            fit(
+              safe(call.tool),
+              Math.max(3, size - prefix.length - statusWidth - 6),
+            ) +
             " " +
-            fit(safe(call.status), 16) +
+            fit(safe(call.status), statusWidth) +
             time.padStart(5),
           size,
         ),
@@ -279,14 +287,16 @@ export class Inspector {
                 : " disclosed fields"),
           );
         if (this.reveal)
-          for (const f of openings)
-            add(
-              safe(
-                f.path.split("/").slice(2).join("/") +
-                  " = " +
-                  JSON.stringify(f.value),
-              ),
-            );
+          for (const f of openings) {
+            const path = safe(f.path.split("/").slice(2).join("/"));
+            const value = safe(JSON.stringify(f.value));
+            if (path.length + value.length + 3 <= width)
+              add(path + " = " + value);
+            else {
+              add(path);
+              add(value);
+            }
+          }
       } else
         add(
           r.raw

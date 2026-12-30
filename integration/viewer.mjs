@@ -34,15 +34,39 @@ try {
     await page.setViewportSize({ width, height: 880 });
     await page.goto(url);
     await wait("#heading", "Receipt verified");
+    assert.equal(await page.locator("svg,canvas").count(), 0);
+    assert.ok(await page.locator("#prev").isDisabled());
+    await page.selectOption("#calls", { index: 2 });
+    await page.click("#prev");
+    assert.equal(
+      await page.locator("#calls").evaluate((s) => s.selectedIndex),
+      1,
+    );
+    await page.keyboard.press("ArrowDown");
+    assert.equal(
+      await page.locator("#calls").evaluate((s) => s.selectedIndex),
+      2,
+    );
+    await page.keyboard.press("j");
+    await wait("#json", "arguments");
+    await page
+      .locator("#json summary")
+      .filter({ hasText: "arguments" })
+      .click();
+    await wait("#json summary", "commitments");
+    await page.keyboard.press("j");
+    await page.selectOption("#calls", { index: 0 });
+    await page.locator("#details summary").click();
+    await wait("#details", "Event hash");
     await page.getByRole("button", { name: "Reveal Item" }).click();
     await wait(".field code", "tea");
     await page.getByRole("button", { name: "Reveal Stock count" }).click();
     await wait(".field code", '"8"');
-    await page.locator(".call").nth(1).click();
+    await page.selectOption("#calls", { index: 1 });
     await page.click("#tamper");
     await wait("#summary-text", "mismatch at call 02");
     assert.ok(await page.locator(".reveal").first().isDisabled());
-    await page.click("#reset");
+    await page.keyboard.press("r");
     await wait("#heading", "Receipt verified");
     await page.click("#interrupt");
     await wait("#heading", "Checkpoint verified");
@@ -72,22 +96,18 @@ try {
   });
   const receipt = recorder.finish(privateKey, 1);
   await page.click("#open");
-  await page
-    .locator('[name="publicKey"]')
-    .setInputFiles({
-      name: "key.pub",
-      mimeType: "text/plain",
-      buffer: Buffer.from(publicKey.export({ type: "spki", format: "pem" })),
-    });
+  await page.locator('[name="publicKey"]').setInputFiles({
+    name: "key.pub",
+    mimeType: "text/plain",
+    buffer: Buffer.from(publicKey.export({ type: "spki", format: "pem" })),
+  });
   for (const altered of [true, false]) {
     const file = altered ? { ...receipt, actor: "wrong" } : receipt;
-    await page
-      .locator('[name="receipt"]')
-      .setInputFiles({
-        name: "test.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(file)),
-      });
+    await page.locator('[name="receipt"]').setInputFiles({
+      name: "test.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(file)),
+    });
     await page.click("#import-form button[type=submit]");
     if (altered) await page.locator("#file-error").waitFor();
   }
@@ -96,7 +116,7 @@ try {
   assert.equal(await page.locator("#tool em").count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: desktop and mobile inspection, disclosure, tamper, crash, JSON, public key import and rejection of edits",
+    "PASS: call selection, hash details, shortcuts, JSON expansion, desktop and mobile inspection, disclosure, tamper, crash, JSON, public key import and rejection of edits",
   );
 } finally {
   await browser?.close();

@@ -25,6 +25,9 @@ export class Recorder {
   ) {
     this.context = { ...context };
   }
+  get allCallsSettled() {
+    return this.calls.length > 0 && this.pending.size === 0;
+  }
   private capture(data: unknown) {
     return this.context.raw ? structuredClone(data) : { sha256: digest(data) };
   }

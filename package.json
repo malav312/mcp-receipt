@@ -15,13 +15,17 @@
     "test:keycloak": "npm run build && node integration/provider.mjs --keycloak",
     "test:provider": "npm run build && node integration/provider.mjs",
     "demo:trust": "npm run build && node demo/trust.mjs",
-    "demo": "npm run build && node demo/run.mjs",
+    "demo": "npm run build && node demo/filesystem.mjs",
     "viewer": "npm run build && node viewer/server.mjs",
-    "start": "npm run build && node demo/terminal.mjs",
+    "start": "npm run build && node demo/filesystem.mjs --inspect",
     "bench": "npm run build && node bench/run.mjs",
-    "test:viewer": "npm run build && node integration/viewer.mjs"
+    "test:viewer": "npm run build && node integration/viewer.mjs",
+    "demo:claude": "npm run build && node demo/filesystem.mjs --claude",
+    "demo:crash": "npm run build && node demo/terminal.mjs",
+    "demo:pantry": "npm run build && node demo/run.mjs"
   },
   "devDependencies": {
+    "@modelcontextprotocol/server-filesystem": "2.6.0",
     "@types/node": "22.19.19",
     "typescript": "5.9.3"
   },

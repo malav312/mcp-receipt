@@ -1,3 +1,4 @@
+import { createInterface } from "node:readline";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -1003,6 +1004,101 @@ test("SIGKILL during OAuth SSE preserves a signed result and unresolved call wit
   r.events[1].status = "ok";
   assert.match(verify(r, [], 1).stderr, /Chain mismatch/);
 });
+
+for (const [scenario, signal, expected] of [
+  ["completed", "SIGINT", 0],
+  ["tool-error", "SIGINT", 0],
+  ["pending", "SIGINT", 1],
+  ["nonzero", "SIGINT", 7],
+  ["timeout", "SIGINT", 1],
+  ["second interrupt", "SIGINT", 1],
+  ["terminated", "SIGTERM", 1],
+]) {
+  test("stdio client shutdown: " + scenario, async (t) => {
+    const { cwd, run } = setup(t);
+    const server = `
+      const mode = process.argv[1];
+      const {appendFileSync} = require("node:fs");
+      require("node:readline").createInterface({input:process.stdin})
+        .on("line", line => {
+          const {id} = JSON.parse(line);
+          appendFileSync("dispatches", id+"\\n");
+          if (mode === "pending" && id === 2)
+            console.log(JSON.stringify({jsonrpc:"2.0",method:"notifications/progress"}));
+          else console.log(JSON.stringify({jsonrpc:"2.0",id,result:{value:"private result",isError:mode==="tool-error" && id===2}}));
+        })
+        .on("close", () => {
+          if (mode === "nonzero") process.exitCode=7;
+          if (mode === "timeout" || mode === "second interrupt") {
+            console.log(JSON.stringify({jsonrpc:"2.0",method:"notifications/stopping"}));
+            setInterval(()=>{},1000);
+          }
+        });
+    `;
+    const child = spawn(
+      process.execPath,
+      [
+        cli,
+        ...wrapArgs.filter((arg) => arg !== "--raw"),
+        "--grace-ms",
+        scenario === "timeout" ? "100" : "3000",
+        "--",
+        process.execPath,
+        "-e",
+        server,
+        scenario,
+      ],
+      { cwd, timeout: 8000, killSignal: "SIGKILL" },
+    );
+    const closed = once(child, "close");
+    let stderr = "";
+    child.stderr.on("data", (data) => (stderr += data));
+    const lines = createInterface({ input: child.stdout })[
+      Symbol.asyncIterator
+    ]();
+    for (const id of [1, 2]) {
+      child.stdin.write(JSON.stringify(call(id)) + "\n");
+      const message = JSON.parse((await lines.next()).value);
+      if (scenario === "pending" && id === 2)
+        assert.equal(message.method, "notifications/progress");
+      else assert.equal(message.id, id);
+    }
+    child.kill(signal);
+    if (scenario === "second interrupt") {
+      assert.equal(
+        JSON.parse((await lines.next()).value).method,
+        "notifications/stopping",
+      );
+      child.kill(signal);
+    }
+    assert.deepEqual(await closed, [expected, null]);
+    const text = readFileSync(join(cwd, "receipt.json"), "utf8");
+    assert.doesNotMatch(text + stderr, /private text|private result/);
+    assert.equal(readFileSync(join(cwd, "dispatches"), "utf8"), "1\n2\n");
+    const r = JSON.parse(text);
+    assert.equal(r.exitCode, expected);
+    assert.deepEqual(
+      r.events.map((e) => [e.id, e.status]),
+      [
+        [1, "ok"],
+        [
+          2,
+          scenario === "pending"
+            ? "incomplete"
+            : scenario === "tool-error"
+              ? "tool-error"
+              : "ok",
+        ],
+      ],
+    );
+    run(verifyArgs);
+    run(
+      [...verifyArgs, "--require-success"],
+      "",
+      scenario === "completed" ? 0 : 1,
+    );
+  });
+}
 
 test("stdio SIGKILL after a completed response cannot certify a finalized session", async (t) => {
   const { cwd, run } = setup(t);

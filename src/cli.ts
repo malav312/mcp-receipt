@@ -169,8 +169,7 @@ async function bridgeStdio(
     child.kill("SIGTERM");
     setTimeout(() => child.kill("SIGKILL"), 1500).unref();
   }
-  process.once("SIGINT", stop);
-  process.once("SIGTERM", stop);
+
   child.on("error", stop);
   child.stdin.on("error", stop);
   process.stdout.on("error", stop);
@@ -203,9 +202,22 @@ async function bridgeStdio(
     if (child.exitCode === null && child.signalCode === null)
       shutdown = setTimeout(stop, grace).unref();
   });
+  // Claude Code may send SIGINT instead of closing stdin after the last
+  // response. Give the server the usual EOF grace period, preserving its
+  // actual exit status. Never promote an interrupted request to success.
+  let interrupted = false;
+  function interrupt() {
+    if (interrupted || !recorder.allCallsSettled) return stop();
+    interrupted = true;
+    client.close();
+  }
+  process.on("SIGINT", interrupt);
+  process.on("SIGTERM", stop);
   const code = await new Promise<number>((resolve) =>
     child.on("close", (code) => resolve(failed ? 1 : (code ?? 1))),
   );
+  process.off("SIGINT", interrupt);
+  process.off("SIGTERM", stop);
   server.close();
   client.close();
   clearTimeout(shutdown);

@@ -21,6 +21,12 @@ node dist/cli.js verify receipt.json --public verifier.pem \
 
 Verification exits 1 on invalid data, an untrusted signature or a failed assertion. Omit `--require-success` to inspect valid recordings of failed runs. The allowlist matches exact tool names. A successful check of an empty session says nothing about whether an expected call took place.
 
+## Stdio shutdown with Claude Code
+
+Some clients, including Claude Code, send `SIGINT` after receiving the last tool response. When at least one tool call was recorded and all calls have replies, the first `SIGINT` closes the input stream and lets the server exit within `--grace-ms`. The receipt keeps the server's exit code. This applies to any stdio client, including a manual interrupt at that point. No adapter is required.
+
+A `SIGINT` before the first call, a `SIGINT` with a pending call, a second interrupt during shutdown, `SIGTERM` or a shutdown timeout fails the session. A cancellation request alone does not count as a reply. Use `verify --require-success` to reject failed calls even if the server exits cleanly. The wrapper cannot tell whether the client intended to make more calls. Check the expected calls separately.
+
 ## Recover evidence after a wrapper crash
 
 For stdio and HTTP, the file specified by `--out` is already a signed receipt. After a crash, inspect it offline with the trusted public key. No server, login or private key is needed.
@@ -198,6 +204,10 @@ For the [terminal inspector](../README.md#try-it-in-your-terminal), use `npm sta
 | Authority public key | `authority.pub` |
 | Anchor proof | `proof.json` |
 | Witness public key | `witness.pub` |
+
+Choose a call from the menu or use **Previous** and **Next**. Expand **SHA-256 hashes** for the selected event or open **Verification details** for the session ID, root, identity and witness checks. **Show JSON** includes any raw payloads present in the file.
+
+Use **↑/↓** to change calls, **J** for JSON and **O** to open a file. In the demo, **T** edits a copy, **C** switches sessions and **R** resets the demo.
 
 After verification the imported view shows the certified workload, pinned receipt and disclosed tea stock. The demo keys are disposable. Obtain trusted keys separately for real evidence.
 
