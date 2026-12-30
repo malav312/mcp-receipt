@@ -1,0 +1,8 @@
+{
+  "name": "mcp-receipt-postgres-demo",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@bytebase/dbhub": "2.9.0"
+  }
+}

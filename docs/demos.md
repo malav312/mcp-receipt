@@ -2,6 +2,10 @@
 
 Use **Node.js 24** on macOS or Linux. Run `npm ci --ignore-scripts` in the checkout first. Each demo starts with a fresh signing key.
 
+## PostgreSQL
+
+[Trace the $610 sales total](postgres.md) with `npm run demo:postgres`. Add `-- --claude` to run the same queries with Claude Code.
+
 ## Filesystem with Claude Code
 
 With Claude Code installed, authenticated and available as `claude`, run this from the same checkout. This optional command uses your Claude account and sends the synthetic file contents and temporary paths to the model. The default demo stays local.

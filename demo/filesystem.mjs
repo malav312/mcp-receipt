@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { once } from "node:events";
+
 import {
   chmodSync,
   copyFileSync,
@@ -15,7 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { createInterface } from "node:readline";
+import { localClient, claudeClient } from "./clients.mjs";
 import { inspect } from "../dist/inspect.js";
 import { readEvidence } from "../dist/verifier.mjs";
 import { Vault } from "../dist/vault.js";
@@ -39,106 +39,6 @@ const checks = csv
   .map((line) => line.split(","));
 const key = randomBytes(32);
 const env = { DEMO_VAULT: key.toString("base64") };
-
-// A real MCP client for CI and for reviewers without a model subscription.
-async function localClient(cwd, args) {
-  const child = spawn(process.execPath, args, {
-    cwd,
-    env,
-    timeout: 20000,
-    stdio: ["pipe", "pipe", "ignore"],
-  });
-  const closed = once(child, "close");
-  const lines = createInterface({ input: child.stdout })[
-    Symbol.asyncIterator
-  ]();
-  let id = 0;
-  async function request(method, params) {
-    child.stdin.write(
-      JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }) + "\n",
-    );
-    for (;;) {
-      const { value, done } = await lines.next();
-      if (done) throw Error("Server closed before responding");
-      const msg = JSON.parse(value);
-      if (msg.id === undefined) continue;
-      assert.equal(msg.id, id);
-      assert.ok(msg.result && !msg.result.isError);
-      return msg.result;
-    }
-  }
-  try {
-    await request("initialize", {
-      protocolVersion: "2025-11-25",
-      capabilities: {},
-      clientInfo: { name: "receipt-demo", version: "1" },
-    });
-    child.stdin.write(
-      '{"jsonrpc":"2.0","method":"notifications/initialized"}\n',
-    );
-    const advertised = (await request("tools/list", {})).tools;
-    assert.ok(advertised.every((t) => t.annotations?.readOnlyHint === true));
-    await request("tools/call", { name: tools[0], arguments: { path: cwd } });
-    for (const name of names)
-      await request("tools/call", {
-        name: tools[1],
-        arguments: { path: join(cwd, name) },
-      });
-  } finally {
-    child.stdin.end();
-    assert.deepEqual(await closed, [0, null]);
-  }
-}
-
-function claudeClient(cwd, args, work) {
-  // Pass the secret through a private file, never through argv, the MCP
-  // config, or the model prompt. The wrapper drops it before spawning MCP.
-  const keyFile = join(work, "vault.key");
-  writeFileSync(keyFile, env.DEMO_VAULT, { mode: 0o600 });
-  const readonlyfs = {
-    command: "/usr/bin/env",
-    args: [
-      "-i",
-      "/bin/sh",
-      "-c",
-      'export DEMO_VAULT="$(cat "$1")"; shift; exec "$@"',
-      "receipt-demo",
-      keyFile,
-      process.execPath,
-      ...args,
-    ],
-  };
-  const config = join(work, "mcp.json");
-  writeFileSync(config, JSON.stringify({ mcpServers: { readonlyfs } }), {
-    mode: 0o600,
-  });
-  const prompt = `Use only readonlyfs. Call list_directory once for ${cwd}, then read_text_file once for each listed file, using its absolute path. No retries. Report release, build, stage, total passes, failures and the failing service. If unavailable, stop.`;
-  const result = spawnSync(
-    "claude",
-    [
-      "-p",
-      prompt,
-      "--no-session-persistence",
-      "--strict-mcp-config",
-      "--mcp-config",
-      config,
-      "--tools",
-      "",
-      "--allowedTools",
-      ...tools.map((t) => "mcp__readonlyfs__" + t),
-      "--setting-sources",
-      "",
-      "--disable-slash-commands",
-      "--output-format",
-      "text",
-    ],
-    { cwd, timeout: 120000, encoding: "utf8" },
-  );
-  if (result.status !== 0)
-    throw Error(
-      "Claude Code failed. Check installation, login and MCP permissions.",
-    );
-}
 
 function verifyRun(work, root) {
   const receipt = join(work, "receipt.json");
@@ -258,8 +158,17 @@ async function record() {
       "--confine-roots",
       root,
     ];
-    if (claude) claudeClient(root, args, work);
-    else await localClient(root, args);
+    if (claude) {
+      const prompt = `Use only readonlyfs. Call list_directory once for ${root}, then read_text_file once for each listed file, using its absolute path. No retries. Report release, build, stage, total passes, failures and the failing service. If unavailable, stop.`;
+      claudeClient(root, args, work, env, "readonlyfs", tools, prompt);
+    } else
+      await localClient(root, args, env, [
+        { name: tools[0], arguments: { path: root } },
+        ...names.map((name) => ({
+          name: tools[1],
+          arguments: { path: join(root, name) },
+        })),
+      ]);
     return verifyRun(work, root);
   } finally {
     if (readdirSync(work).includes("files")) chmodSync(root, 0o700);

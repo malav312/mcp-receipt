@@ -44,6 +44,12 @@ jobs:
         if: matrix.node == 24
         run: npm run demo
 
+      - name: Check signed PostgreSQL queries and reject a changed total
+        if: matrix.node == 24
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          node --test integration/postgres.mjs
+
       - name: Verify pantry receipts and reject tampering
         run: npm run demo:pantry
 
