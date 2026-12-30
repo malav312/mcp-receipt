@@ -24,7 +24,10 @@ import {
 import { Vault, vaultKey } from "./vault.js";
 import { attest, serve, audit, anchor } from "./witness.js";
 
-const usage = `mcp-receipt keygen --key private.pem --public public.pem
+import { init, launch } from "./init.js";
+
+const usage = `mcp-receipt init [--project DIRECTORY] [--server NAME]
+mcp-receipt keygen --key private.pem --public public.pem
 mcp-receipt wrap --key private.pem --out receipt.json --actor NAME --scope SCOPE [--raw] [--grace-ms 30000] -- SERVER [ARGS...]
 mcp-receipt wrap --key private.pem --out receipt.json --actor NAME --scope SCOPE [--raw] [--grace-ms 30000] --http URL [--bearer-env NAME] [--token-url URL --client-id ID] [--refresh-env NAME] [--refresh-store FILE --store-key-env NAME]
 mcp-receipt login --http URL [--issuer URL | --authorize-url URL --token-url URL [--revocation-url URL]] [--client-id ID | --register [--registration-token-env NAME] [--registration-scope SCOPES]] --actor NAME --scope SCOPE --refresh-store FILE --store-key-env NAME [--oauth-scope SCOPES]
@@ -238,6 +241,8 @@ function save(path: string, data: unknown) {
 }
 
 async function main([command, ...args]: string[]) {
+  if (command === "init") return init(args);
+  if (command === "claude-server") return wrap(launch(args));
   if (command === "login") {
     const { values: v } = parseArgs({
       args,

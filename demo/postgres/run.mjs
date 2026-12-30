@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
@@ -19,12 +20,15 @@ import { claudeClient, localClient } from "../clients.mjs";
 import { calls, queries } from "./plan.mjs";
 
 const claude = process.argv.includes("--claude");
+const sales = Boolean(process.send && process.argv.includes("--sales"));
+let actor = claude ? "claude-code-demo" : "local-demo";
 const cli = resolve("dist/cli.js");
 const verifier = resolve("dist/verifier.mjs");
 const base = import.meta.dirname;
 // Keep the Unix socket path short even when TMPDIR is deeply nested.
 const work = mkdtempSync("/tmp/mcp-sales-");
 const file = (name) => join(work, name);
+const authority = file("authority.pub");
 const data = file("data");
 const key = randomBytes(32);
 const scope = "postgres:read";
@@ -122,6 +126,17 @@ async function record() {
     "--public",
     file("signer.pub"),
   ]);
+  const cert = file("identity.json");
+  if (sales) {
+    const reply = once(process, "message", {
+      signal: AbortSignal.timeout(10000),
+    });
+    process.send({ signer: readFileSync(file("signer.pub"), "utf8") });
+    const [certificate] = await reply;
+    actor = certificate.identity.actor;
+    writeFileSync(cert, JSON.stringify(certificate.identity));
+    writeFileSync(authority, certificate.authority);
+  }
   const args = [
     cli,
     "wrap",
@@ -130,7 +145,8 @@ async function record() {
     "--out",
     file("receipt.json"),
     "--actor",
-    claude ? "claude-code-demo" : "local-demo",
+    actor,
+    ...(sales ? ["--identity", cert, "--authority", authority] : []),
     "--scope",
     scope,
     "--vault",
@@ -152,6 +168,7 @@ async function record() {
 }
 function verify(expected) {
   const policy = [
+    ...(sales ? ["--actor", actor, "--authority", authority] : []),
     "--public",
     file("signer.pub"),
     "--allow",
@@ -219,6 +236,10 @@ function verify(expected) {
     () => run(process.execPath, [verifier, "edited.json", ...flags]),
     { status: 1 },
   );
+  if (sales) {
+    process.send(JSON.parse(readFileSync(file("results.json"), "utf8")));
+    return;
+  }
   const dir = mkdtempSync(join(tmpdir(), "mcp-evidence-"));
   for (const name of [
     "receipt.json",
@@ -240,7 +261,10 @@ function verify(expected) {
   console.log("Evidence:", dir);
 }
 try {
-  assert.deepEqual(process.argv.slice(2), claude ? ["--claude"] : []);
+  assert.deepEqual(process.argv.slice(2), [
+    ...(sales ? ["--sales"] : []),
+    ...(claude ? ["--claude"] : []),
+  ]);
   if (!existsSync(join(base, "node_modules/@bytebase/dbhub/dist/index.js"))) {
     stage = "installing the locked DBHub dependencies";
     execFileSync(

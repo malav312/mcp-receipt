@@ -49,6 +49,7 @@ jobs:
         run: |
           export PATH="$(pg_config --bindir):$PATH"
           node --test integration/postgres.mjs
+          node --test integration/sales.mjs
 
       - name: Verify pantry receipts and reject tampering
         run: npm run demo:pantry

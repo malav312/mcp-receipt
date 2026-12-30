@@ -25,3 +25,6 @@ results.json
 signer.pub
 mcp-private-*/
 mcp-evidence-*/
+
+# Local sales example build
+demo/sales/.next/

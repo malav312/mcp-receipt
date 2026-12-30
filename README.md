@@ -21,7 +21,25 @@ npm start
 
 Press **↓** then **D** to reveal [checks.csv](demo/files/checks.csv). The tool call succeeded, but the report shows **one failed parser check**. Press **↓** then **D** again to identify the build. Press **Q** to quit.
 
-## Check the sales numbers
+## Try the sales analyst
+
+```sh
+npm run demo:sales
+```
+
+Open [the local app](http://127.0.0.1:4391), create a throwaway account and run the analysis. Open **View receipt** to see the three SQL replies tied to your Better Auth account. Change $610 to $910, then verify the original.
+
+You'll need PostgreSQL tools on your PATH. The default uses a local client. Run `npm run demo:sales -- --claude` to have Claude Code make the calls. [How identity and offline verification work](docs/sales.md)
+
+## Set up Claude Code
+
+```sh
+npm run setup:claude
+```
+
+Restart Claude Code in this checkout and ask it to read `checks.csv` with `receipt-files`. Setup prints the sample path and where to find the signed receipts. [Record an existing project server or undo setup](docs/claude.md)
+
+## Check the sales numbers in the terminal
 
 With `initdb`, `pg_ctl` and `psql` on your PATH, run either command from the same checkout.
 
@@ -43,7 +61,7 @@ Both use your Claude Code login. The [read-only GitHub demo](docs/github.md) als
 
 ## Check a receipt offline
 
-Set `DIR` to the **Evidence** directory printed by a demo.
+For the terminal demos, set `DIR` to the **Evidence** directory printed at the end.
 
 ```sh
 node "$DIR/verifier.mjs" "$DIR/results.json" --public "$DIR/signer.pub" --require-success

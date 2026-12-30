@@ -1,0 +1,11 @@
+{
+  "name": "receipt-sales",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "better-auth": "1.7.32",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

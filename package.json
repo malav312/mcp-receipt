@@ -24,7 +24,11 @@
     "demo:crash": "npm run build && node demo/terminal.mjs",
     "demo:pantry": "npm run build && node demo/run.mjs",
     "demo:github": "npm run build && node demo/github/run.mjs",
-    "demo:postgres": "npm run build && node demo/postgres/run.mjs"
+    "demo:postgres": "npm run build && node demo/postgres/run.mjs",
+    "setup:claude": "npm run build && node dist/cli.js init",
+    "demo:sales": "npm run build && node demo/sales/start.mjs",
+    "test:sales": "npm run build && node --test integration/sales.mjs",
+    "test:claude-setup": "npm run build && node integration/claude-setup.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/server-filesystem": "2.6.0",
