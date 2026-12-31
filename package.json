@@ -28,7 +28,9 @@
     "setup:claude": "npm run build && node dist/cli.js init",
     "demo:sales": "npm run build && node demo/sales/start.mjs",
     "test:sales": "npm run build && node --test integration/sales.mjs",
-    "test:claude-setup": "npm run build && node integration/claude-setup.mjs"
+    "test:claude-setup": "npm run build && node integration/claude-setup.mjs",
+    "demo:mcpjam": "npm run build && node demo/mcpjam/run.mjs",
+    "test:mcpjam": "npm run build && TEST_MCPJAM=1 node --test integration/postgres.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/server-filesystem": "2.6.0",

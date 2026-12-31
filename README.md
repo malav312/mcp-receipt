@@ -8,6 +8,8 @@ You're about to send the weekly sales update. Claude says you took in **$610**, 
 
 In the [PostgreSQL demo](docs/postgres.md), five paid orders total **$610**. The other $220 is $120 pending and $100 refunded. Try changing the paid total to $910 and the signature check fails.
 
+[Watch the 60-second MCPJam demo](docs/media/mcpjam.mp4) · [Run it locally](docs/mcpjam.md) with `npm run demo:mcpjam`
+
 ## Try it in your terminal
 
 The quickest start uses two sample files. All you need is Node.js 24 and npm on macOS or Linux.

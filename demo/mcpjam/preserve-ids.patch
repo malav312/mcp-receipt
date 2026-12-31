@@ -1,0 +1,19 @@
+--- a/mcpjam-inspector/client/src/components/chat-v2/shared/tool-result-text.ts
++++ b/mcpjam-inspector/client/src/components/chat-v2/shared/tool-result-text.ts
+@@ -16,5 +16,15 @@
+ ): Record<string, unknown> | unknown[] | null {
+   try {
+-    const parsed = JSON.parse(text);
++    const parsed = JSON.parse(text, (_key, value: unknown) => {
++      if (
++        typeof value === "number" &&
++        Number.isInteger(value) &&
++        !Number.isSafeInteger(value)
++      ) {
++        // Fall back to the original text to preserve the ID.
++        throw new RangeError("Unsafe integer in JSON text");
++      }
++      return value;
++    });
+     if (
+       Array.isArray(parsed) ||
