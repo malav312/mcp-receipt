@@ -1,5 +1,7 @@
 # mcp-receipt
 
+Sign MCP tool calls and verify them offline.
+
 **“Where did the $610 come from?”**
 
 You're about to send the weekly sales update. Claude says you took in **$610**, but the orders in PostgreSQL add up to **$830**. Your teammate asks which orders Claude counted.
@@ -8,13 +10,13 @@ You're about to send the weekly sales update. Claude says you took in **$610**, 
 
 In the [PostgreSQL demo](docs/postgres.md), five paid orders total **$610**. The other $220 is $120 pending and $100 refunded. Try changing the paid total to $910 and the signature check fails.
 
-[Watch the 60-second MCPJam demo](docs/media/mcpjam.mp4) · [Run it locally](docs/mcpjam.md) with `npm run demo:mcpjam`
-
 ## Try it in your terminal
 
-The quickest start uses two sample files. All you need is Node.js 24 and npm on macOS or Linux.
+The quickest start uses two sample files. All you need is Node.js 24 and npm on macOS or Linux. No account or database required.
 
 ```sh
+git clone https://github.com/malav312/mcp-receipt.git
+cd mcp-receipt
 npm ci --ignore-scripts
 npm start
 ```
@@ -23,7 +25,7 @@ npm start
 
 Press **↓** then **D** to reveal [checks.csv](demo/files/checks.csv). The tool call succeeded, but the report shows **one failed parser check**. Press **↓** then **D** again to identify the build. Press **Q** to quit.
 
-## Try the sales analyst
+## Optional demo with Better Auth and PostgreSQL
 
 ```sh
 npm run demo:sales
@@ -68,6 +70,8 @@ For the terminal demos, set `DIR` to the **Evidence** directory printed at the e
 ```sh
 node "$DIR/verifier.mjs" "$DIR/results.json" --public "$DIR/signer.pub" --require-success
 ```
+
+This project is an experimental developer tool. Review the [trust model](TRUST.md) before using it with sensitive data.
 
 A signature proves what the wrapper recorded. It cannot establish that the agent's conclusion was correct. For real reviews, get the signer's public key through a separate trusted channel.
 

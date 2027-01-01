@@ -19,14 +19,9 @@ import { readEvidence } from "../../dist/verifier.mjs";
 import { claudeClient, localClient } from "../clients.mjs";
 import { calls, queries } from "./plan.mjs";
 
-const jam = process.argv.includes("--mcpjam");
 const claude = process.argv.includes("--claude");
 const sales = Boolean(process.send && process.argv.includes("--sales"));
-let actor = jam
-  ? "mcpjam-inspector"
-  : claude
-    ? "claude-code-demo"
-    : "local-demo";
+let actor = claude ? "claude-code-demo" : "local-demo";
 const cli = resolve("dist/cli.js");
 const verifier = resolve("dist/verifier.mjs");
 const base = import.meta.dirname;
@@ -120,7 +115,6 @@ function stop() {
   if (existsSync(join(data, "postmaster.pid")))
     run("pg_ctl", ["-D", data, "-m", "fast", "-w", "stop"], { env: admin });
 }
-let inspectorReplies;
 async function record() {
   const cwd = file("client");
   mkdirSync(cwd);
@@ -165,10 +159,7 @@ async function record() {
     work,
   ];
   const env = { DEMO_VAULT: key.toString("base64") };
-  if (jam) {
-    const { inspector } = await import("../mcpjam/inspector.mjs");
-    inspectorReplies = await inspector(work, args, env.DEMO_VAULT, queries);
-  } else if (claude) {
+  if (claude) {
     const prompt =
       "Use only pgdemo execute_sql to analyze the synthetic orders. Make exactly three separate calls in the given order using the exact SQL strings below, once each, no retries or other queries. Report order counts and USD totals by status, paid USD by region and percentage of orders refunded. Stop on any error. " +
       JSON.stringify(queries);
@@ -207,11 +198,6 @@ function verify(expected) {
   );
   const { doc, flags } = disclose("results.json", "/output/content/0/text");
   stage = "comparing signed results with direct PostgreSQL queries";
-  if (jam)
-    assert.deepEqual(
-      doc.fields.map((f) => f.value),
-      inspectorReplies,
-    );
   const results = doc.fields.map(({ value }, i) => {
     const { success, data } = JSON.parse(value);
     assert.equal(success, true);
@@ -276,7 +262,6 @@ function verify(expected) {
 }
 try {
   assert.deepEqual(process.argv.slice(2), [
-    ...(jam ? ["--mcpjam"] : []),
     ...(sales ? ["--sales"] : []),
     ...(claude ? ["--claude"] : []),
   ]);
@@ -299,7 +284,7 @@ try {
   }
   console.log(
     "Read-only PostgreSQL demo with " +
-      (jam ? "MCPJam Inspector" : claude ? "Claude Code" : "the local client"),
+      (claude ? "Claude Code" : "the local client"),
   );
   stage =
     "starting PostgreSQL (put initdb, pg_ctl and psql on PATH and run as a non-root user)";
@@ -309,11 +294,9 @@ try {
   const expected = queries.map((q) =>
     JSON.parse(sql("SELECT json_agg(r) FROM (" + q + ") r")),
   );
-  stage = jam
-    ? "running MCPJam Inspector"
-    : claude
-      ? "running Claude Code (check login and MCP permissions)"
-      : "calling DBHub over MCP";
+  stage = claude
+    ? "running Claude Code (check login and MCP permissions)"
+    : "calling DBHub over MCP";
   await record();
   stage = "checking that the orders stayed unchanged";
   assert.equal(sql(snapshot), before);
@@ -326,7 +309,7 @@ try {
 } finally {
   try {
     stop();
-    rmSync(work, { recursive: true, force: true, maxRetries: 3 });
+    rmSync(work, { recursive: true, force: true });
   } catch {
     console.error("Could not clean up temporary PostgreSQL directory", work);
     process.exitCode = 1;
